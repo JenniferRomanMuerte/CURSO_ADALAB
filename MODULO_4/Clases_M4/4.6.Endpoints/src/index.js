@@ -25,6 +25,9 @@ const app = express();
 app.use(cors());
 app.use(express.json({ limit: "25Mb" }));
 
+// Configuramos que pueda usar el motor de plantillas ejs
+app.set("view engine", "ejs");
+
 // Configuración de MySQL
 
 const getConnection = async () => {
@@ -75,6 +78,31 @@ app.get("/api/animes", async (req, res) => {
     success: true,
     result,
   });
+});
+
+// GET  /api/anime DEVULEVE SOLO UN ANIME Y LO PINTAMOS CON UN SERVIDOR DINÁMICO
+
+app.get("/api/animes/:id", async (req, res) => {
+  const conn = await getConnection();
+
+  let animeFound;
+
+  const [result] = await conn.query("SELECT * FROM obras WHERE obras.id = ?;", [
+    req.params.id,
+  ]);
+
+  if (result.length === 0) {
+    return res.json({
+      success: false,
+      error: "No hay ninguna obra",
+    });
+  }
+  animeFound = result[0];
+
+  await conn.end();
+
+  // Devolvemos la ruta al fichero dinámico con render, y le pasamos el objeto con los datos que acabamos de ontener de la BBDD
+  res.render('/obraDetail',animeFound);
 });
 
 // POST /api/animes
@@ -130,3 +158,8 @@ app.post("/api/animes", async (req, res) => {
 // SERVIDOR DE ESTÁTICOS PARA REACT
 
 app.use(express.static(path.join(__dirname, "..", "frontend_static")));
+
+
+// SERVIDOR DE ESTÁTICOS PARA ARCHIVOS CSS DE EJS
+
+app.use(express.static(path.join(__dirname, "..", "views_static")));
